@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier String Art</title>
+<style id="pagestyle">@page { size: A4 portrait; margin: 10mm; }</style>
+<style>
+  :root {
+    --bg: #f5f1ea; --panel: #fffdf9; --ink: #2a251f; --muted: #786d61;
+    --line: #e3dbcf; --accent: #b8502a; --accent-soft: #f6e3d9; --sub: #f8f4ee;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 18px 24px 14px; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+  header h1 { font-size: 21px; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  .app { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 24px 40px; max-width: 1400px; margin: 0 auto; }
+  aside { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 6px; align-self: start; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  fieldset { border: none; padding: 0 0 14px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+  fieldset:last-child { border-bottom: none; }
+  legend { font-weight: 650; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 4px; }
+  .sub { background: var(--sub); border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 12px; margin-top: 12px; }
+  .sub h3 { font-size: 13.5px; margin: 8px 0 0; display: flex; align-items: center; gap: 8px; }
+  .sub h3 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
+  label { display: block; font-size: 13.5px; margin: 10px 0 4px; }
+  select, input[type=number] { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 14px; background: #fff; color: var(--ink); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  input[type=color] { width: 100%; height: 34px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .val { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; line-height: 1.4; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-top: 10px; }
+  .hidden { display: none !important; }
+  main { min-width: 0; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .tab { border: 1px solid var(--line); background: var(--panel); padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .tab[aria-selected=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .spacer { flex: 1; }
+  .btn { border: none; background: var(--accent); color: #fff; padding: 9px 16px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn.ghost { background: var(--accent-soft); color: var(--accent); }
+  .btn.small { padding: 7px 12px; font-size: 13px; width: 100%; margin-top: 10px; }
+  .btn:hover { filter: brightness(1.06); }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; justify-content: center; align-items: center; min-height: 420px; }
+  .stage svg { width: 100%; height: auto; max-height: 72vh; display: block; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+  .note { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  #print { display: none; }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; padding: 16px; }
+    aside { position: static; max-height: none; }
+  }
+  @media print {
+    body { background: #fff; }
+    body > *:not(#print) { display: none !important; }
+    #print { display: block; }
+    .page { overflow: hidden; break-after: page; page-break-after: always; }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .info { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; }
+    .info h2 { margin: 0 0 4mm; font-size: 18pt; }
+    .info table { border-collapse: collapse; font-size: 10.5pt; margin-bottom: 5mm; }
+    .info td { padding: 1.2mm 4mm 1.2mm 0; vertical-align: top; }
+    .info td:first-child { color: #777; }
+    .info ol { font-size: 10.5pt; line-height: 1.5; padding-left: 5mm; margin: 0 0 5mm; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Atelier String Art</h1>
+  <p>Prévisualise ton tableau de fils, puis imprime le chablon pour planter les clous.</p>
+</header>
+
+<div class="app">
+  <aside>
+    <fieldset>
+      <legend>1 · La planche</legend>
+      <label for="base">Forme de la base</label>
+      <select id="base">
+        <option value="carre">Carré</option>
+        <option value="rectangle">Rectangle</option>
+      </select>
+      <div class="row">
+        <div><label for="w" id="wLabel">Côté (cm)</label><input type="number" id="w" min="5" max="150" step="0.5" value="30"></div>
+        <div id="hBox" class="hidden"><label for="h">Hauteur (cm)</label><input type="number" id="h" min="5" max="150" step="0.5" value="40"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2 · Les clous</legend>
+      <label for="rangees">Nombre de rangées de clous</label>
+      <select id="rangees">
+        <option value="1">Une rangée</option>
+        <option value="2">Deux rangées (extérieur + intérieur)</option>
+      </select>
+      <label for="esp">Espace entre deux clous (cm)</label>
+      <input type="number" id="esp" min="0.4" max="10" step="0.1" value="1.5">
+      <div id="rings"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3 · Les motifs</legend>
+      <p class="hint" style="margin-top:2px">Le motif 2 se superpose au motif 1, avec sa propre couleur.</p>
+      <div id="motifs"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>4 · Fond et ficelle</legend>
+      <label for="bg">Couleur du fond</label>
+      <input type="color" id="bg" value="#1f3a4b">
+      <label for="epais">Épaisseur de la ficelle <span class="val" id="epaisVal"></span></label>
+      <input type="range" id="epais" min="0.2" max="2.5" step="0.1" value="0.7">
+    </fieldset>
+
+    <fieldset>
+      <legend>5 · Le chablon</legend>
+      <label class="check"><input type="checkbox" id="numeros" checked> Numéroter les clous</label>
+      <p class="hint">Le chablon est imprimé à taille réelle sur des feuilles A4. Une grande planche est découpée en plusieurs feuilles à assembler.</p>
+    </fieldset>
+  </aside>
+
+  <main>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabRendu" aria-selected="true">Visuel du résultat</button>
+      <button class="tab" role="tab" id="tabChablon" aria-selected="false">Chablon</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="png">Enregistrer l'image</button>
+      <button class="btn" id="print-btn">Imprimer le chablon</button>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="stats">
+      <div class="stat"><b id="sDim">–</b><span>planche</span></div>
+      <div class="stat"><b id="sClous">–</b><span>clous</span></div>
+      <div class="stat"><b id="sFils">–</b><span>passages de fil</span></div>
+      <div class="stat"><b id="sLong">–</b><span>de ficelle (estimation)</span></div>
+      <div class="stat"><b id="sPages">–</b><span>feuilles A4 à imprimer</span></div>
+    </div>
+    <p class="note" id="note"></p>
+  </main>
+</div>
+
+<div id="print"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const f2 = n => Math.round(n * 100) / 100;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/* ---------- Catalogues ---------- */
+const FORMES = [
+  ['bord', 'Cadre (suit le bord de la planche)'], ['cercle', 'Cercle'], ['ovale', 'Ovale'], ['carre', 'Carré'],
+  ['triangle', 'Triangle'], ['losange', 'Losange'], ['hexagone', 'Hexagone'],
+  ['etoile', 'Étoile à 5 branches'], ['etoile6', 'Étoile à 6 branches'], ['coeur', 'Cœur']
+];
+const MOTIFS = {
+  aucun:          { nom: "Aucun" },
+  liaison:        { nom: "Relier l'extérieur à l'intérieur", label: "Torsion", hint: "Chaque clou de l'extérieur est relié à un clou de l'intérieur. Avec de la torsion, les fils tournent et dessinent un tourbillon ou un tunnel." },
+  courbes:        { nom: "Courbes dans les coins", hint: "Dans chaque angle, le fil relie les clous de deux côtés voisins et dessine une courbe. Idéal avec un carré, un triangle ou une étoile." },
+  etoile:         { nom: "Étoile (saut régulier)", label: "Saut (nombre de clous)", hint: "Le fil avance toujours du même nombre de clous. Un petit saut donne un anneau, un grand saut une étoile pointue." },
+  multiplication: { nom: "Table de multiplication (cardioïde)", label: "Table de", min: 2, max: 30, def: 2, hint: "Le clou n° n est relié au clou n° (n × table). Table de 2 : cardioïde, table de 3 : néphroïde… Superbe sur un cercle." },
+  rayons:         { nom: "Rayons depuis le centre", label: "Un clou sur", min: 1, max: 6, def: 1, hint: "Un clou au centre, relié aux clous du tour : un soleil." },
+  quadrillage:    { nom: "Quadrillage", hint: "Des fils horizontaux et verticaux entre les clous qui se font face : un tissage." },
+  aleatoire:      { nom: "Aléatoire", label: "Nombre de fils", min: 20, max: 800, def: 160, hint: "Le fil va d'un clou à l'autre au hasard. « Nouveau tirage » propose une autre version." }
+};
+const RING_DEF = [
+  { forme: 'bord', marge: 1.5, taille: 95 },
+  { forme: 'cercle', marge: 6, taille: 50 }
+];
+const MOTIF_DEF = [
+  { type: 'courbes', c1: '#f2c14e', c2: '#e0607e', mode: 'uni' },
+  { type: 'aucun', c1: '#7fd1c7', c2: '#ffffff', mode: 'uni' }
+];
+
+/* ---------- Construction des panneaux ---------- */
+const opts = list => list.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+$('rings').innerHTML = [0, 1].map(k => `
+  <div class="sub" id="ring${k}">
+    <h3 id="ringTitle${k}">${k ? 'Rangée intérieure' : 'Rangée extérieure'}</h3>
+    <label for="forme${k}">Forme de la rangée</label>
+    <select id="forme${k}">${opts(FORMES)}</select>
+    <div id="margeBox${k}"><label for="marge${k}" id="margeLabel${k}">Distance au bord (cm)</label>
+      <input type="number" id="marge${k}" min="0.5" max="60" step="0.5" value="${RING_DEF[k].marge}"></div>
+    <div id="tailleBox${k}"><label for="taille${k}">Taille <span class="val" id="tailleVal${k}"></span></label>
+      <input type="range" id="taille${k}" min="15" max="100" step="1" value="${RING_DEF[k].taille}"></div>
+  </div>`).join('');
+$('motifs').innerHTML = [0, 1].map(k => `
+  <div class="sub" id="motifBlock${k}">
+    <h3><span class="dot" id="dot${k}"></span>Motif ${k + 1}</h3>
+    <label for="motif${k}">Type de motif</label>
+    <select id="motif${k}"></select>
+    <div id="detail${k}">
+      <div id="cibleBox${k}"><label for="cible${k}">Sur quelle rangée ?</label>
+        <select id="cible${k}"><option value="tous">Les deux rangées</option><option value="0">Rangée extérieure</option><option value="1">Rangée intérieure</option></select></div>
+      <div id="paramBox${k}"><label for="param${k}"><span id="paramLabel${k}"></span> <span class="val" id="paramVal${k}"></span></label>
+        <input type="range" id="param${k}" min="1" max="10" step="1" value="2"></div>
+      <button type="button" class="btn ghost small hidden" id="reroll${k}">Nouveau tirage</button>
+      <p class="hint" id="hint${k}"></p>
+      <label for="mode${k}">Couleur de la ficelle</label>
+      <select id="mode${k}"><option value="uni">Une seule couleur</option><option value="degrade">Dégradé entre deux couleurs</option><option value="arc">Arc-en-ciel</option></select>
+      <div class="row">
+        <div id="c1Box${k}"><label for="c1${k}">Couleur</label><input type="color" id="c1${k}" value="${MOTIF_DEF[k].c1}"></div>
+        <div id="c2Box${k}"><label for="c2${k}">2ᵉ couleur</label><input type="color" id="c2${k}" value="${MOTIF_DEF[k].c2}"></div>
+      </div>
+    </div>
+  </div>`).join('');
+[0, 1].forEach(k => $('forme' + k).value = RING_DEF[k].forme);
+
+function motifList(k, nb) {
+  const keys = Object.keys(MOTIFS).filter(m => (m !== 'aucun' || k === 1) && (m !== 'liaison' || nb === 2));
+  return keys.map(m => [m, MOTIFS[m].nom]);
+}
+function rebuildMotifOptions(nb) {
+  [0, 1].forEach(k => {
+    const sel = $('motif' + k), cur = sel.value;
+    const list = motifList(k, nb);
+    sel.innerHTML = opts(list);
+    sel.value = list.some(x => x[0] === cur) ? cur : MOTIF_DEF[k].type;
+  });
+}
+rebuildMotifOptions(1);
+[0, 1].forEach(k => $('motif' + k).value = MOTIF_DEF[k].type);
+
+/* ---------- Lecture des réglages ---------- */
+const seeds = [7, 42];
+function read() {
+  const base = $('base').value;
+  const W = clamp(+$('w').value || 30, 5, 150) * 10;
+  const H = base === 'carre' ? W : clamp(+$('h').value || 40, 5, 150) * 10;
+  const nb = +$('rangees').value;
+  return {
+    base, W, H, nb,
+    esp: Math.max(0.4, +$('esp').value || 1.5) * 10,
+    rings: [0, 1].slice(0, nb).map(k => ({ forme: $('forme' + k).value, marge: Math.max(0.3, +$('marge' + k).value || 1) * 10, taille: +$('taille' + k).value / 100 })),
+    motifs: [0, 1].map(k => ({ k, type: $('motif' + k).value, cible: nb === 2 ? $('cible' + k).value : 'tous', param: +$('param' + k).value, mode: $('mode' + k).value, c1: $('c1' + k).value, c2: $('c2' + k).value })),
+    bg: $('bg').value, epais: +$('epais').value, numeros: $('numeros').checked
+  };
+}
+
+/* ---------- Placement des clous ---------- */
+function fit(pts, cx, cy, bw, bh) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const sc = Math.min(bw / (x1 - x0), bh / (y1 - y0)), mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  return pts.map(p => ({ x: cx + (p.x - mx) * sc, y: cy + (p.y - my) * sc }));
+}
+function regular(n, rot, radii) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = rot + i * 2 * Math.PI / n, r = radii ? radii[i % radii.length] : 1;
+    out.push({ x: r * Math.cos(a), y: r * Math.sin(a) });
+  }
+  return out;
+}
+const UP = -Math.PI / 2;
+const POLYS = {
+  triangle: () => regular(3, UP),
+  carre:    () => [{x:-1,y:-1},{x:1,y:-1},{x:1,y:1},{x:-1,y:1}],
+  hexagone: () => regular(6, UP),
+  losange:  () => [{x:0,y:-1},{x:.72,y:0},{x:0,y:1},{x:-.72,y:0}],
+  etoile:   () => regular(10, UP, [1, .42]),
+  etoile6:  () => regular(12, UP, [1, .55])
+};
+const CURVES = {
+  cercle: t => ({ x: Math.cos(UP + t * 2 * Math.PI), y: Math.sin(UP + t * 2 * Math.PI) }),
+  coeur:  t => { const a = t * 2 * Math.PI, s = Math.sin(a);
+    return { x: 16 * s * s * s, y: -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) }; }
+};
+
+function polyNails(V, esp) {
+  const nails = [], vIdx = [], edges = [];
+  V.forEach((a, k) => {
+    const b = V[(k + 1) % V.length];
+    const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / esp));
+    vIdx.push(nails.length);
+    for (let i = 0; i < n; i++) { nails.push({ x: a.x + (b.x - a.x) * i / n, y: a.y + (b.y - a.y) * i / n }); edges.push(k); }
+  });
+  return { nails, vIdx, edges };
+}
+function curveNails(fn, cx, cy, bw, bh, esp) {
+  const M = 3000, raw = [];
+  for (let i = 0; i <= M; i++) raw.push(fn(i / M));
+  const pts = fit(raw, cx, cy, bw, bh), cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const total = cum[cum.length - 1], N = Math.max(6, Math.round(total / esp)), nails = [];
+  let j = 0;
+  for (let k = 0; k < N; k++) {
+    const d = k * total / N;
+    while (cum[j + 1] < d) j++;
+    const t = (d - cum[j]) / ((cum[j + 1] - cum[j]) || 1);
+    nails.push({ x: pts[j].x + (pts[j + 1].x - pts[j].x) * t, y: pts[j].y + (pts[j + 1].y - pts[j].y) * t });
+  }
+  return { nails, vIdx: null, edges: null };
+}
+
+// Une « rangée » = une boucle fermée de clous.
+function ringNails(s, r) {
+  const { W, H } = s, cx = W / 2, cy = H / 2, half = Math.min(W, H) / 2;
+  if (r.forme === 'bord') {
+    const m = Math.min(r.marge, half - 10);
+    return polyNails([{x:m,y:m},{x:W-m,y:m},{x:W-m,y:H-m},{x:m,y:H-m}], s.esp);
+  }
+  const bw = (W - 20) * r.taille, bh = (H - 20) * r.taille, sq = Math.min(bw, bh);
+  if (r.forme === 'ovale') {
+    // ovale : prend la forme de la planche ; sur un carré, ovale couché
+    const ow = bw, oh = Math.abs(W - H) < 1 ? bw * 0.68 : bh;
+    return curveNails(t => ({ x: Math.cos(UP + t * 2 * Math.PI) * ow, y: Math.sin(UP + t * 2 * Math.PI) * oh }), cx, cy, ow, oh, s.esp);
+  }
+  if (CURVES[r.forme]) return curveNails(CURVES[r.forme], cx, cy, sq, sq, s.esp);
+  return polyNails(fit(POLYS[r.forme](), cx, cy, sq, sq), s.esp);
+}
+function layout(s) {
+  const rings = s.rings.map(r => ringNails(s, r));
+  const nails = [];
+  rings.forEach(r => { r.offset = nails.length; nails.push(...r.nails); });
+  return { nails, rings, center: { x: s.W / 2, y: s.H / 2 } };
+}
+
+/* ---------- Motifs ---------- */
+const targetRings = (m, L) => m.cible === 'tous' || !L.rings[+m.cible] ? L.rings : [L.rings[+m.cible]];
+function paramRange(m, L) {
+  const M = MOTIFS[m.type];
+  if (!M.label) return null;
+  if (m.type === 'etoile') { const N = targetRings(m, L)[0].nails.length; return { min: 2, max: Math.max(2, Math.floor(N / 2)), def: Math.max(2, Math.round(N * 0.38)) }; }
+  if (m.type === 'liaison') { const n = L.rings[L.rings.length - 1].nails.length; return { min: 0, max: n, def: Math.round(n / 6) }; }
+  return { min: M.min, max: M.max, def: M.def };
+}
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+const angDist = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 2 * Math.PI - d); };
+
+// Renvoie des paires d'indices globaux ; L.nails.length = clou central
+function motifSegments(s, L, m) {
+  const segs = [], center = L.nails.length, seen = new Set();
+  let usesCenter = false;
+  const add = (i, j) => { if (i === j) return; const k = i < j ? i + ',' + j : j + ',' + i; if (seen.has(k)) return; seen.add(k); segs.push([i, j]); };
+
+  if (m.type === 'liaison') {
+    if (L.rings.length < 2) return { segs, usesCenter };
+    const [A, B] = L.rings, c = L.center;
+    const ang = q => Math.atan2(q.y - c.y, q.x - c.x);
+    const angA = A.nails.map(ang), angB = B.nails.map(ang), nB = B.nails.length;
+    const nearest = (a, list) => { let best = 0, bd = Infinity; list.forEach((b, j) => { const d = angDist(a, b); if (d < bd) { bd = d; best = j; } }); return best; };
+    const used = new Set();
+    A.nails.forEach((q, i) => { const j = (nearest(angA[i], angB) + m.param) % nB; used.add(j); add(A.offset + i, B.offset + j); });
+    if (nB > A.nails.length) B.nails.forEach((q, j) => {
+      if (used.has(j)) return;
+      const src = ((j - m.param) % nB + nB) % nB;
+      add(A.offset + nearest(angB[src], angA), B.offset + j);
+    });
+    return { segs, usesCenter };
+  }
+
+  const T = targetRings(m, L), N0 = T[0].nails.length;
+  T.forEach((ring, ri) => {
+    const p = m.type === 'etoile' && ring.nails.length !== N0 ? Math.round(m.param * ring.nails.length / N0) : m.param;
+    const r = ringSegments(s, ring, L.center, m, p, seeds[m.k] + ri);
+    if (r.center) usesCenter = true;
+    r.segs.forEach(([i, j]) => add(i === -1 ? center : ring.offset + i, j === -1 ? center : ring.offset + j));
+  });
+  return { segs, usesCenter };
+}
+
+// Motif sur une seule rangée (indices locaux ; -1 = clou central)
+function ringSegments(s, R, c, m, p, seed) {
+  const P = R.nails, N = P.length, segs = [];
+  let usesCenter = false;
+  const add = (i, j) => { if (i !== j) segs.push([i, j]); };
+
+  if (m.type === 'courbes') {
+    if (R.vIdx) {
+      const V = R.vIdx;
+      V.forEach((v, k) => {
+        const prev = V[(k - 1 + V.length) % V.length], next = V[(k + 1) % V.length];
+        const na = (v - prev + N) % N, nb = (next - v + N) % N;
+        for (let i = 1; i < na; i++) {
+          const j = Math.round((1 - i / na) * nb);
+          if (j > 0) add((v - i + N) % N, (v + j) % N);
+        }
+      });
+    } else {
+      const off = Math.round(N / 3);
+      for (let i = 0; i < N; i++) add(i, (i + off) % N);
+    }
+  } else if (m.type === 'etoile') {
+    p = clamp(p, 1, Math.max(1, Math.floor(N / 2)));
+    const g = gcd(N, p);
+    for (let st = 0; st < g; st++) { let i = st; do { const j = (i + p) % N; add(i, j); i = j; } while (i !== st); }
+  } else if (m.type === 'multiplication') {
+    for (let i = 0; i < N; i++) add(i, (i * p) % N);
+  } else if (m.type === 'rayons') {
+    usesCenter = true;
+    for (let i = 0; i < N; i += p) segs.push([-1, i]);
+  } else if (m.type === 'quadrillage') {
+    const onEdges = i => { if (!R.edges) return []; const e = [R.edges[i]]; if (R.vIdx.includes(i)) e.push((R.edges[i] - 1 + R.vIdx.length) % R.vIdx.length); return e; };
+    const sameEdge = (i, j) => { const a = onEdges(i), b = onEdges(j); return a.some(x => b.includes(x)); };
+    const mirror = fn => P.forEach((q, i) => {
+      const t = fn(q); let best = -1, bd = Infinity;
+      P.forEach((r, j) => { const d = Math.hypot(r.x - t.x, r.y - t.y); if (d < bd) { bd = d; best = j; } });
+      if (best !== i && bd < s.esp * 0.8 && !sameEdge(i, best)) add(i, best);
+    });
+    mirror(q => ({ x: 2 * c.x - q.x, y: q.y }));
+    mirror(q => ({ x: q.x, y: 2 * c.y - q.y }));
+  } else if (m.type === 'aleatoire') {
+    const rnd = mulberry(seed); let cur = 0; const minGap = Math.max(1, Math.floor(N / 6));
+    for (let k = 0; k < p; k++) {
+      let j, tries = 0;
+      do { j = Math.floor(rnd() * N); tries++; } while (Math.min(Math.abs(j - cur), N - Math.abs(j - cur)) < minGap && tries < 50);
+      add(cur, j); cur = j;
+    }
+  }
+  return { segs, center: usesCenter };
+}
+
+/* ---------- Couleurs ---------- */
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+function colorAt(m, t) {
+  if (m.mode === 'uni') return m.c1;
+  if (m.mode === 'arc') return `hsl(${Math.round(t * 330)} 85% 60%)`;
+  const a = hex2rgb(m.c1), b = hex2rgb(m.c2);
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+}
+
+/* ---------- Dessin : visuel ---------- */
+const allPoints = (L, R) => R.usesCenter ? L.nails.concat([L.center]) : L.nails;
+
+function renderVisuel(s, L, R) {
+  const { W, H } = s, pad = Math.max(W, H) * 0.05;
+  const P = L.nails.concat([L.center]);
+  const nailR = Math.max(0.9, Math.min(2, s.esp * 0.12));
+  const rx = f2(Math.min(W, H) * .008);
+  let out = `<svg xmlns="${NS}" viewBox="${f2(-pad)} ${f2(-pad)} ${f2(W + 2 * pad)} ${f2(H + 2 * pad)}">
+    <defs>
+      <filter id="ombre" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="${f2(pad * .12)}" stdDeviation="${f2(pad * .18)}" flood-opacity=".28"/></filter>
+      <radialGradient id="clou" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#fbfbfb"/><stop offset=".55" stop-color="#b9b9b9"/><stop offset="1" stop-color="#6d6d6d"/></radialGradient>
+      <linearGradient id="lumiere" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+    </defs>
+    <rect x="0" y="0" width="${W}" height="${H}" rx="${rx}" fill="${s.bg}" filter="url(#ombre)"/>
+    <rect x="0" y="0" width="${W}" height="${H}" rx="${rx}" fill="url(#lumiere)"/>`;
+  for (const { m, draw: segs } of R.layers) {
+    out += `<g fill="none" stroke-linecap="round" stroke-width="${s.epais}" stroke-opacity=".9">`;
+    const n = segs.length;
+    if (m.mode === 'uni') {
+      let d = '';
+      for (const [i, j] of segs) d += `M${f2(P[i].x)} ${f2(P[i].y)}L${f2(P[j].x)} ${f2(P[j].y)}`;
+      out += `<path d="${d}" stroke="${m.c1}"/>`;
+    } else {
+      segs.forEach(([i, j], k) => {
+        out += `<line x1="${f2(P[i].x)}" y1="${f2(P[i].y)}" x2="${f2(P[j].x)}" y2="${f2(P[j].y)}" stroke="${colorAt(m, n > 1 ? k / (n - 1) : 0)}"/>`;
+      });
+    }
+    out += `</g>`;
+  }
+  out += `<g>`;
+  for (const q of allPoints(L, R)) out += `<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${f2(nailR)}" fill="url(#clou)" stroke="#3a3a3a" stroke-width="${f2(nailR * .15)}"/>`;
+  return out + `</g></svg>`;
+}
+
+/* ---------- Dessin : chablon ---------- */
+function chablonContent(s, L, R) {
+  const { W, H } = s, P = allPoints(L, R), c = L.center;
+  const fs = clamp(s.esp * 0.28, 2, 3.2);
+  let g = `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#999" stroke-width=".3" stroke-dasharray="3 2"/>`;
+  g += `<path d="M${c.x - 4} ${c.y}H${c.x + 4}M${c.x} ${c.y - 4}V${c.y + 4}" stroke="#bbb" stroke-width=".2"/>`;
+  P.forEach((q, i) => {
+    const isC = R.usesCenter && i === P.length - 1;
+    g += `<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="1.1" fill="none" stroke="#111" stroke-width=".25"/>`;
+    g += `<path d="M${f2(q.x - 1.8)} ${f2(q.y)}H${f2(q.x + 1.8)}M${f2(q.x)} ${f2(q.y - 1.8)}V${f2(q.y + 1.8)}" stroke="#111" stroke-width=".15"/>`;
+    if (s.numeros) {
+      const dx = q.x - c.x, dy = q.y - c.y, d = Math.hypot(dx, dy) || 1;
+      const lx = isC ? q.x + 3 : q.x + dx / d * (fs * 1.4 + 1), ly = isC ? q.y - 3 : q.y + dy / d * (fs * 1.4 + 1);
+      g += `<text x="${f2(lx)}" y="${f2(ly)}" font-size="${f2(fs)}" text-anchor="middle" dominant-baseline="central" fill="#333" font-family="Helvetica, Arial, sans-serif">${isC ? 'C' : i + 1}</text>`;
+    }
+  });
+  return g;
+}
+function renderChablon(s, L, R) {
+  const { W, H } = s, pad = Math.max(W, H) * 0.05;
+  return `<svg xmlns="${NS}" viewBox="${f2(-pad)} ${f2(-pad)} ${f2(W + 2 * pad)} ${f2(H + 2 * pad)}">
+    <rect x="${f2(-pad)}" y="${f2(-pad)}" width="${f2(W + 2 * pad)}" height="${f2(H + 2 * pad)}" fill="#fff"/>
+    ${chablonContent(s, L, R)}</svg>`;
+}
+
+/* ---------- Pagination A4 ---------- */
+const OVER = 12; // recouvrement entre feuilles (mm)
+function tiling(W, H) {
+  const opt = (pw, ph, orient) => {
+    const cols = W <= pw ? 1 : Math.ceil((W - OVER) / (pw - OVER));
+    const rows = H <= ph ? 1 : Math.ceil((H - OVER) / (ph - OVER));
+    return { pw, ph, orient, cols, rows, n: cols * rows };
+  };
+  const a = opt(190, 277, 'portrait'), b = opt(277, 190, 'landscape');
+  return b.n < a.n ? b : a;
+}
+function ruler(x, y, len) {
+  let r = `<g font-family="Helvetica, Arial, sans-serif" font-size="2.6" fill="#333"><rect x="${x}" y="${y}" width="${len}" height="6" fill="none" stroke="#333" stroke-width=".25"/>`;
+  for (let i = 0; i <= len; i += 5) r += `<line x1="${x + i}" y1="${y}" x2="${x + i}" y2="${y + (i % 10 ? 2 : 3.5)}" stroke="#333" stroke-width=".2"/>`;
+  for (let i = 0; i <= len; i += 10) r += `<text x="${x + i}" y="${y + 9.5}" text-anchor="middle">${i / 10}</text>`;
+  return r + `<text x="${x + len + 3}" y="${y + 4.5}">cm</text></g>`;
+}
+const formeNom = v => FORMES.find(f => f[0] === v)[1].replace(' (suit le bord de la planche)', ' le long du bord');
+function ringTxt(s, L) {
+  return s.rings.map((r, k) => {
+    const what = r.forme === 'bord' ? `${formeNom('bord').toLowerCase()} (à ${fmtCm(r.marge)} cm)` : `${formeNom(r.forme).toLowerCase()} (${Math.round(r.taille * 100)} %)`;
+    return (s.nb === 2 ? (k ? 'intérieur : ' : 'extérieur : ') : '') + what + ` — ${L.rings[k].nails.length} clous`;
+  }).join('<br>');
+}
+function motifTxt(m) {
+  const M = MOTIFS[m.type];
+  return M.nom + (M.label ? ` — ${M.label.toLowerCase()} ${m.param}` : '');
+}
+/* ---------- Chemin réel du fil ---------- */
+// Le fil est continu : après un passage, il repart du clou atteint s'il y a encore un fil à tendre depuis ce clou ;
+// sinon il longe le bord (derrière les clous voisins) jusqu'au clou le plus proche qui a encore un fil à tendre.
+// Ces bouts le long du bord se voient sur le tableau : ils sont dessinés dans le visuel et dans le guide.
+const ringOfIdx = (L, i) => L.rings.find(r => i >= r.offset && i < r.offset + r.nails.length);
+function buildPath(segs, L) {
+  const moves = [];
+  if (!segs.length) return moves;
+  const adj = new Map(), ptr = new Map(), used = new Array(segs.length).fill(false);
+  segs.forEach(([a, b], k) => { for (const n of [a, b]) { if (!adj.has(n)) adj.set(n, []); adj.get(n).push(k); } });
+  const nextSeg = n => {
+    const l = adj.get(n); if (!l) return -1;
+    let p = ptr.get(n) || 0; while (p < l.length && used[l[p]]) p++; ptr.set(n, p);
+    return p < l.length ? l[p] : -1;
+  };
+  let left = segs.length, cur = segs[0][0], first = 0;
+  while (left) {
+    const k = nextSeg(cur);
+    if (k >= 0) {
+      used[k] = true; left--;
+      const [a, b] = segs[k], to = a === cur ? b : a;
+      moves.push({ t: 'fil', a: cur, b: to }); cur = to; continue;
+    }
+    const r = ringOfIdx(L, cur); let via = null;
+    if (r) {
+      const n = r.nails.length, i0 = cur - r.offset, at = (d, dir) => r.offset + ((i0 + dir * d) % n + n) % n;
+      search: for (let d = 1; d <= n / 2; d++) for (const dir of [1, -1]) if (nextSeg(at(d, dir)) >= 0) {
+        via = []; for (let s = 0; s <= d; s++) via.push(at(s, dir)); break search;
+      }
+    }
+    if (via) { moves.push({ t: 'bord', nails: via }); cur = via[via.length - 1]; }
+    else { while (used[first]) first++; cur = segs[first][0]; moves.push({ t: 'noeud', a: cur }); }
+  }
+  return moves;
+}
+// Morceaux de fil à dessiner, dans l'ordre où on les tend
+function pathPieces(moves) {
+  const out = [];
+  for (const m of moves) {
+    if (m.t === 'fil') out.push([m.a, m.b, false]);
+    else if (m.t === 'bord') for (let i = 1; i < m.nails.length; i++) out.push([m.nails[i - 1], m.nails[i], true]);
+  }
+  return out;
+}
+
+/* ---------- Guide du fil ---------- */
+const HL = '#d2461e';
+// Nombre d'étapes à mettre en évidence : juste assez pour voir le schéma se répéter deux fois.
+// Un « schéma » = une suite de fils tendus d'affilée, jusqu'au prochain passage le long du bord.
+function highlightCount(steps) {
+  let units = 0;
+  for (let k = 1; k < steps.length; k++) if (steps[k].before && ++units === 2) return clamp(k, 2, 6);
+  return Math.min(steps.length, 3); // fil continu sans retour au bord (ex. étoile) : 3 passages suffisent
+}
+function guidePage(s, L, layer, idx, nLayers, T) {
+  const P = L.nails.concat([L.center]), centerIdx = L.nails.length;
+  const name = i => i === centerIdx ? 'C' : String(i + 1);
+  const moves = layer.path;
+  if (!moves.length) return '';
+  const { W, H } = s, pad = Math.max(W, H) * 0.06;
+  const availH = T.ph - 100, sc = Math.min(T.pw / (W + 2 * pad), availH / (H + 2 * pad));
+  const u = v => f2(v / sc); // taille sur papier (mm) → unités de la planche
+
+  // on regroupe : une étape = (bout de bord ou nœud éventuel) + un passage tendu
+  const steps = [];
+  let pending = null;
+  for (const m of moves) {
+    if (m.t === 'fil') { steps.push({ before: pending, a: m.a, b: m.b }); pending = null; }
+    else pending = m;
+  }
+  const show = steps.slice(0, highlightCount(steps)), involved = new Set();
+  show.forEach(st => { involved.add(st.a); involved.add(st.b); if (st.before && st.before.t === 'bord') st.before.nails.forEach(n => involved.add(n)); });
+
+  let g = `<defs><marker id="fl${idx}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" markerUnits="strokeWidth" orient="auto"><path d="M0 0L10 5L0 10z" fill="${HL}"/></marker></defs>`;
+  g += `<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#999" stroke-width="${u(.3)}" stroke-dasharray="${u(2)} ${u(1.5)}"/>`;
+  // tout le fil du motif en gris clair (y compris le long du bord)
+  let d = ''; for (const [a, b] of layer.draw) d += `M${f2(P[a].x)} ${f2(P[a].y)}L${f2(P[b].x)} ${f2(P[b].y)}`;
+  g += `<path d="${d}" stroke="#cfcfcf" stroke-width="${u(.18)}" fill="none"/>`;
+  const usesC = layer.segs.some(x => x.includes(centerIdx));
+  P.forEach((q, i) => { if (i < centerIdx || usesC) g += `<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${u(.5)}" fill="#888"/>`; });
+  // les premières étapes en rouge
+  const nr = u(.9);
+  let hasBord = false, hasNoeud = false;
+  show.forEach(st => {
+    if (st.before && st.before.t === 'bord') {
+      hasBord = true;
+      g += `<polyline points="${st.before.nails.map(n => f2(P[n].x) + ',' + f2(P[n].y)).join(' ')}" stroke="${HL}" stroke-width="${u(.9)}" fill="none" stroke-linejoin="round"/>`;
+    }
+    if (st.before && st.before.t === 'noeud') hasNoeud = true;
+    const A = P[st.a], B = P[st.b], len = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+    // flèche au milieu du trait : la pointe est placée un peu après le milieu
+    const mx = (A.x + B.x) / 2 + (B.x - A.x) / len * u(1.2), my = (A.y + B.y) / 2 + (B.y - A.y) / len * u(1.2);
+    g += `<line x1="${f2(A.x)}" y1="${f2(A.y)}" x2="${f2(B.x)}" y2="${f2(B.y)}" stroke="${HL}" stroke-width="${u(.5)}"/>`;
+    g += `<line x1="${f2(A.x)}" y1="${f2(A.y)}" x2="${f2(mx)}" y2="${f2(my)}" stroke="none" stroke-width="${u(.5)}" marker-end="url(#fl${idx})"/>`;
+  });
+  const c = L.center;
+  involved.forEach(i => {
+    const q = P[i], dx = q.x - c.x, dy = q.y - c.y, dd = Math.hypot(dx, dy) || 1;
+    const lx = i === centerIdx ? q.x + u(3) : q.x + dx / dd * u(3.4), ly = i === centerIdx ? q.y - u(3) : q.y + dy / dd * u(3.4);
+    g += `<circle cx="${f2(q.x)}" cy="${f2(q.y)}" r="${nr}" fill="#111"/>
+      <text x="${f2(lx)}" y="${f2(ly)}" font-size="${u(2.8)}" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#111" font-family="Helvetica, Arial, sans-serif">${name(i)}</text>`;
+  });
+  const s0 = P[show[0].a];
+  g += `<circle cx="${f2(s0.x)}" cy="${f2(s0.y)}" r="${u(2.2)}" fill="none" stroke="#1a7f37" stroke-width="${u(.5)}"/>`;
+
+  // étapes écrites
+  const list = n => n.length <= 2 ? '' : ` en passant derrière ${n.length - 2 > 1 ? 'les clous' : 'le clou'} ${n.slice(1, -1).map(name).join(', ')}`;
+  const text = show.map((st, k) => {
+    const tend = `tends le fil jusqu'au clou <b>${name(st.b)}</b>.`;
+    if (k === 0) return `Noue le fil au clou <b>${name(st.a)}</b>, puis ${tend}`;
+    if (!st.before) return `Fais le tour du clou ${name(st.a)}, puis ${tend}`;
+    if (st.before.t === 'noeud') return `Fais un nœud et coupe le fil. Renoue-le au clou <b>${name(st.a)}</b>, puis ${tend}`;
+    const n = st.before.nails;
+    return `Fais le tour du clou ${name(n[0])} et longe le bord jusqu'au clou ${n.length === 2 ? 'voisin ' : ''}<b>${name(st.a)}</b>${list(n)}, puis ${tend}`;
+  });
+  const swatch = layer.m.mode === 'arc' ? 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' : layer.m.mode === 'degrade' ? `linear-gradient(90deg, ${layer.m.c1}, ${layer.m.c2})` : layer.m.c1;
+  let legend = `Les ${show.length} premières étapes sont dessinées en rouge, le départ est entouré en vert.`;
+  if (hasBord) legend += ` Le trait rouge épais qui suit le bord est le fil qui passe d'un clou à l'autre par l'extérieur : il se voit aussi sur le tableau.`;
+  if (hasNoeud) legend += ` À certains moments, il faut couper le fil et le renouer ailleurs.`;
+  return `<div class="page info" style="width:${T.pw}mm;height:${T.ph}mm">
+    <h2 style="display:flex;align-items:center;gap:3mm"><span style="width:5mm;height:5mm;border-radius:50%;background:${swatch};display:inline-block;border:.2mm solid #999;-webkit-print-color-adjust:exact;print-color-adjust:exact"></span>Guide du fil${nLayers > 1 ? ` — motif ${idx + 1}` : ''}</h2>
+    <p style="margin:0 0 3mm;font-size:10.5pt">${motifTxt(layer.m)} · ${steps.length} passages. ${legend}${nLayers > 1 && idx === 1 ? ' Tends ce motif par-dessus le motif 1.' : ''}</p>
+    <svg xmlns="${NS}" width="${f2((W + 2 * pad) * sc)}mm" height="${f2((H + 2 * pad) * sc)}mm" viewBox="${f2(-pad)} ${f2(-pad)} ${f2(W + 2 * pad)} ${f2(H + 2 * pad)}">${g}</svg>
+    <ol style="margin-top:3mm;font-size:10.5pt;line-height:1.5">${text.map(x => `<li>${x}</li>`).join('')}</ol>
+    <p style="font-size:9.5pt;margin:0;color:#555">Continue en répétant le même schéma, jusqu'au passage ${steps.length}. Garde le fil bien tendu et fais toujours le tour des clous du même côté.</p>
+  </div>`;
+}
+
+function buildPrint(s, L, R) {
+  const T = tiling(s.W, s.H);
+  $('pagestyle').textContent = `@page { size: A4 ${T.orient}; margin: 10mm; }`;
+  const content = chablonContent(s, L, R);
+  const spanW = T.cols * (T.pw - OVER) + OVER, spanH = T.rows * (T.ph - OVER) + OVER;
+  const offX = T.cols === 1 ? (T.pw - s.W) / 2 : (spanW - s.W) / 2;
+  const offY = T.rows === 1 ? (T.ph - s.H) / 2 : (spanH - s.H) / 2;
+  // vignettes : l'ensemble, puis chaque motif seul s'il y en a deux
+  const thumbs = [{ titre: R.layers.length > 1 ? 'Ensemble' : 'Résultat', R }];
+  if (R.layers.length > 1) R.layers.forEach((l, i) => thumbs.push({ titre: `Motif ${i + 1} seul`, R: { layers: [l], usesCenter: R.usesCenter } }));
+  const thumbW = Math.min(T.orient === 'portrait' ? 120 : 100, (T.pw - 8 * (thumbs.length - 1)) / thumbs.length);
+  const thumbsHtml = `<div style="display:flex;gap:8mm;margin-top:4mm">${thumbs.map(t => `<div style="width:${thumbW}mm;font-size:10pt;text-align:center">
+      ${renderVisuel(s, L, t.R).replace('<svg ', `<svg width="${thumbW}mm" `)}<div style="margin-top:1mm">${t.titre}</div></div>`).join('')}</div>`;
+  let html = `<div class="page info" style="width:${T.pw}mm;height:${T.ph}mm">
+    <h2>Chablon String Art</h2>
+    <table>
+      <tr><td>Planche</td><td>${fmtCm(s.W)} × ${fmtCm(s.H)} cm</td></tr>
+      <tr><td>Clous</td><td>${ringTxt(s, L)}<br>Espacement ${fmtCm(s.esp)} cm${R.usesCenter ? ' · + 1 clou au centre (C)' : ''}</td></tr>
+      ${R.layers.map((l, i) => `<tr><td>Motif ${i + 1}</td><td>${motifTxt(l.m)}</td></tr>`).join('')}
+      <tr><td>Fil</td><td>${R.total} passages · environ ${lengthTxt(L, R)}</td></tr>
+      <tr><td>Feuilles</td><td>${T.n} feuille${T.n > 1 ? 's' : ''} (${T.cols} × ${T.rows})</td></tr>
+    </table>
+    <ol>
+      <li>Vérifie l'échelle : la règle ci-dessous doit mesurer exactement 10 cm. Sinon, réimprime à 100 % (décoche « Ajuster à la page »).</li>
+      ${T.n > 1 ? `<li>Assemble les feuilles en superposant les bandes grises (${OVER / 10} cm) : les croix des clous doivent coïncider. Colle avec du scotch.</li>` : ''}
+      <li>Aligne le cadre pointillé sur les bords de la planche et fixe le chablon avec du scotch de masquage.</li>
+      <li>Plante un clou au centre de chaque croix, à la même hauteur partout.</li>
+      <li>Déchire délicatement le papier, puis tends la ficelle en suivant ${R.layers.length > 1 ? 'les pages « Guide du fil » : motif 1 d\'abord, motif 2 par-dessus' : 'la page « Guide du fil »'}.</li>
+    </ol>
+    <svg width="110mm" height="16mm" viewBox="0 0 110 16">${ruler(1, 2, 100)}</svg>
+    ${thumbsHtml}
+  </div>`;
+  R.layers.forEach((l, i) => html += guidePage(s, L, l, i, R.layers.length, T));
+  let k = 1;
+  for (let r = 0; r < T.rows; r++) for (let c = 0; c < T.cols; c++) {
+    const x0 = c * (T.pw - OVER) - offX, y0 = r * (T.ph - OVER) - offY;
+    let over = '';
+    if (c < T.cols - 1) over += `<rect x="${T.pw - OVER}" y="0" width="${OVER}" height="${T.ph}" fill="#000" fill-opacity=".07"/>`;
+    if (r < T.rows - 1) over += `<rect x="0" y="${T.ph - OVER}" width="${T.pw}" height="${OVER}" fill="#000" fill-opacity=".07"/>`;
+    const lbl = T.n > 1 ? `Feuille ${k}/${T.n} — rangée ${r + 1}, colonne ${c + 1}` : 'Chablon — échelle 1:1';
+    html += `<div class="page" style="width:${T.pw}mm;height:${T.ph}mm"><svg xmlns="${NS}" width="${T.pw}mm" height="${T.ph}mm" viewBox="${f2(x0)} ${f2(y0)} ${T.pw} ${T.ph}">
+      ${content}
+      <g transform="translate(${f2(x0)} ${f2(y0)})">${over}
+        <text x="3" y="5" font-size="3.2" fill="#888" font-family="Helvetica, Arial, sans-serif">${lbl}</text>
+      </g></svg></div>`;
+    k++;
+  }
+  $('print').innerHTML = html;
+  return T;
+}
+
+/* ---------- Infos ---------- */
+const fmtCm = mm => (Math.round(mm) / 10).toString().replace('.', ',');
+function lengthTxt(L, R) {
+  const P = L.nails.concat([L.center]);
+  let mm = 0;
+  for (const l of R.layers) for (const [i, j] of l.draw) mm += Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y);
+  mm = mm * 1.12 + 500 * R.layers.length; // tours autour des clous + nœuds
+  return mm < 10000 ? `${(Math.ceil(mm / 100) / 10).toString().replace('.', ',')} m` : `${Math.ceil(mm / 1000)} m`;
+}
+
+/* ---------- Interface ---------- */
+let view = 'rendu', prevNb = 1;
+const lastParamKey = ['', ''];
+function syncUI(s, L) {
+  const two = s.nb === 2, square = s.base === 'carre';
+  $('hBox').classList.toggle('hidden', square);
+  $('wLabel').textContent = square ? 'Côté (cm)' : 'Largeur (cm)';
+  $('ring1').classList.toggle('hidden', !two);
+  $('ringTitle0').textContent = two ? 'Rangée extérieure' : 'Rangée de clous';
+  s.rings.forEach((r, k) => {
+    $('margeBox' + k).classList.toggle('hidden', r.forme !== 'bord');
+    $('tailleBox' + k).classList.toggle('hidden', r.forme === 'bord');
+    $('margeLabel' + k).textContent = k ? 'Retrait depuis le bord (cm)' : 'Distance au bord (cm)';
+    $('tailleVal' + k).textContent = Math.round(r.taille * 100) + ' %';
+  });
+  $('epaisVal').textContent = s.epais.toFixed(1).replace('.', ',') + ' mm';
+
+  s.motifs.forEach((m, k) => {
+    const off = m.type === 'aucun';
+    $('detail' + k).classList.toggle('hidden', off);
+    $('dot' + k).style.background = off ? 'transparent' : (m.mode === 'arc' ? 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)' : m.mode === 'degrade' ? `linear-gradient(90deg, ${m.c1}, ${m.c2})` : m.c1);
+    if (off) return;
+    $('cibleBox' + k).classList.toggle('hidden', !two || m.type === 'liaison');
+    $('reroll' + k).classList.toggle('hidden', m.type !== 'aleatoire');
+    $('hint' + k).textContent = MOTIFS[m.type].hint;
+    $('c1Box' + k).classList.toggle('hidden', m.mode === 'arc');
+    $('c2Box' + k).classList.toggle('hidden', m.mode !== 'degrade');
+    const pr = paramRange(m, L);
+    $('paramBox' + k).classList.toggle('hidden', !pr);
+    if (pr) {
+      const el = $('param' + k), key = m.type + '|' + m.cible + '|' + s.nb;
+      el.min = pr.min; el.max = pr.max;
+      if (key !== lastParamKey[k]) el.value = pr.def;
+      el.value = clamp(+el.value, pr.min, pr.max);
+      lastParamKey[k] = key;
+      $('paramLabel' + k).textContent = MOTIFS[m.type].label;
+      $('paramVal' + k).textContent = el.value;
+    }
+  });
+}
+
+function update() {
+  const nb = +$('rangees').value;
+  if (nb !== prevNb) {
+    rebuildMotifOptions(nb);
+    if (nb === 2) $('motif0').value = 'liaison';
+    prevNb = nb;
+  }
+  let s = read();
+  const L = layout(s);
+  syncUI(s, L);
+  s = read();
+  const layers = s.motifs.filter(m => m.type !== 'aucun').map(m => ({ m, ...motifSegments(s, L, m) }));
+  layers.forEach(l => { l.path = buildPath(l.segs, L); l.draw = pathPieces(l.path); });
+  const R = { layers, usesCenter: layers.some(l => l.usesCenter), total: layers.reduce((a, l) => a + l.segs.length, 0) };
+  $('stage').innerHTML = view === 'rendu' ? renderVisuel(s, L, R) : renderChablon(s, L, R);
+  const T = tiling(s.W, s.H);
+  $('sDim').textContent = `${fmtCm(s.W)} × ${fmtCm(s.H)} cm`;
+  $('sClous').textContent = L.nails.length + (R.usesCenter ? 1 : 0);
+  $('sFils').textContent = R.total;
+  $('sLong').textContent = '≈ ' + lengthTxt(L, R);
+  $('sPages').textContent = T.n + 1 + layers.length;
+  const notes = [];
+  if (layers.some(l => l.m.type === 'courbes' && targetRings(l.m, L).some(r => !r.vIdx))) notes.push("Le cercle, l'ovale et le cœur n'ont pas de coins : sur ces formes, « Courbes dans les coins » devient des cordes décalées d'un tiers du tour.");
+  if (layers.some(l => l.m.type === 'quadrillage' && l.segs.length === 0)) notes.push("Quadrillage : aucun clou ne se fait face exactement, essaie un autre espacement.");
+  if (L.nails.length > 400) notes.push("Beaucoup de clous ! Augmente l'espace entre les clous pour un projet plus facile à réaliser.");
+  $('note').textContent = notes.join(' ');
+  try { localStorage.setItem('stringart2', JSON.stringify(saveState())); } catch (e) {}
+  return { s, L, R };
+}
+
+const IDS = ['base','w','h','rangees','esp','bg','epais'].concat(...[0, 1].map(k => ['forme' + k, 'marge' + k, 'taille' + k, 'motif' + k, 'cible' + k, 'param' + k, 'mode' + k, 'c1' + k, 'c2' + k]));
+function saveState() { const o = {}; IDS.forEach(id => o[id] = $(id).value); o.numeros = $('numeros').checked; return o; }
+function loadState() {
+  try {
+    const o = JSON.parse(localStorage.getItem('stringart2') || 'null'); if (!o) return;
+    $('rangees').value = o.rangees; prevNb = +o.rangees || 1; rebuildMotifOptions(prevNb);
+    IDS.forEach(id => { if (o[id] != null && !id.startsWith('param')) $(id).value = o[id]; });
+    $('numeros').checked = o.numeros !== false;
+    const s = read(), L = layout(s);
+    s.motifs.forEach((m, k) => {
+      const pr = paramRange(m, L); if (!pr) return;
+      $('param' + k).min = pr.min; $('param' + k).max = pr.max; $('param' + k).value = o['param' + k];
+      lastParamKey[k] = m.type + '|' + m.cible + '|' + s.nb;
+    });
+  } catch (e) {}
+}
+
+IDS.concat(['numeros']).forEach(id => $(id).addEventListener('input', update));
+[0, 1].forEach(k => $('reroll' + k).addEventListener('click', () => { seeds[k] = Math.floor(Math.random() * 1e9); update(); }));
+function setView(v) { view = v; $('tabRendu').setAttribute('aria-selected', v === 'rendu'); $('tabChablon').setAttribute('aria-selected', v === 'chablon'); update(); }
+$('tabRendu').addEventListener('click', () => setView('rendu'));
+$('tabChablon').addEventListener('click', () => setView('chablon'));
+$('print-btn').addEventListener('click', () => { const { s, L, R } = update(); buildPrint(s, L, R); setTimeout(() => window.print(), 50); });
+$('png').addEventListener('click', () => {
+  const { s, L, R } = update();
+  const svg = renderVisuel(s, L, R), pad = Math.max(s.W, s.H) * 0.1;
+  const scale = 2400 / Math.max(s.W + pad, s.H + pad);
+  const cw = Math.round((s.W + pad) * scale), ch = Math.round((s.H + pad) * scale);
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); ctx.drawImage(img, 0, 0, cw, ch);
+    cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'string-art.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', `<svg width="${cw}" height="${ch}" `));
+});
+
+loadState();
+update();
+</script>
+</body>
+</html>
